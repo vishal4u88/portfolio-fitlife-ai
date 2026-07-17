@@ -1,0 +1,335 @@
+// ============================================================
+// FitLife AI — Prisma Schema
+// PostgreSQL · NextAuth compatible
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------- Enums ----------------------
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum Goal {
+  WEIGHT_LOSS
+  MUSCLE_GAIN
+  STRENGTH
+  ENDURANCE
+  MAINTAIN
+}
+
+enum ExperienceLevel {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum DietType {
+  VEGETARIAN
+  VEGAN
+  NON_VEG
+  KETO
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  ACTIVE
+  VERY_ACTIVE
+}
+
+enum PlanStatus {
+  DRAFT
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum SubscriptionPlan {
+  FREE
+  PRO
+  ELITE
+}
+
+enum SubscriptionStatus {
+  NONE
+  TRIAL
+  ACTIVE
+  PAST_DUE
+  CANCELED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum NotificationType {
+  WORKOUT_REMINDER
+  MEAL_REMINDER
+  WATER_REMINDER
+  ACHIEVEMENT
+  STREAK
+  GENERAL
+}
+
+// ---------------------- Auth (NextAuth) ----------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  password      String? // bcrypt hash for credentials login
+  role          String    @default("USER") // "USER" | "ADMIN"
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relations
+  accounts      Account[]
+  sessions      Session[]
+  profile       Profile?
+  workoutPlans  WorkoutPlan[]
+  dietPlans     DietPlan[]
+  progressLogs  ProgressLog[]
+  subscription  Subscription?
+  conversations Conversation[]
+  notifications Notification[]
+  achievements  UserAchievement[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------- Profile ----------------------
+
+model Profile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  gender           Gender?
+  age              Int?
+  heightCm         Int? // height in centimeters
+  weightKg         Float? // current weight
+  targetWeightKg   Float?
+  activityLevel    ActivityLevel @default(MODERATE)
+  goal             Goal    @default(WEIGHT_LOSS)
+  experienceLevel  ExperienceLevel @default(BEGINNER)
+  dietType         DietType @default(NON_VEG)
+
+  // Computed / coach-recommended
+  bmi             Float?
+  bodyFatPct      Float?
+  dailyCalories   Int? // TDEE-based target
+  proteinG        Int?
+  carbsG          Int?
+  fatG            Int?
+
+  // Streaks
+  currentStreak   Int    @default(0)
+  longestStreak   Int    @default(0)
+  lastActiveDate  DateTime?
+
+  // Water target (ml)
+  waterTargetMl   Int    @default(2500)
+
+  onboarded       Boolean @default(false)
+  updatedAt       DateTime @updatedAt
+}
+
+// ---------------------- Plans ----------------------
+
+model WorkoutPlan {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title     String
+  goal      Goal
+  level     ExperienceLevel
+  daysPerWeek Int      @default(4)
+  durationWeeks Int    @default(8)
+  status    PlanStatus @default(ACTIVE)
+
+  /// Structured plan: [{ day: 1, focus: "Push", exercises: [{ name, sets, reps, restSec, notes }] }]
+  content   Json
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, status])
+}
+
+model DietPlan {
+  id        String     @id @default(cuid())
+  userId    String
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title     String
+  goal      Goal
+  dietType  DietType
+  status    PlanStatus @default(ACTIVE)
+
+  /// Meals: [{ type:"BREAKFAST", name, items:[{name, qty}], calories, proteinG, carbsG, fatG }]
+  meals     Json
+
+  totalCalories Int
+  proteinG      Int
+  carbsG        Int
+  fatG          Int
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId, status])
+}
+
+// ---------------------- Progress ----------------------
+
+model ProgressLog {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  date        DateTime @default(now())
+  weightKg    Float?
+  bodyFatPct  Float?
+  caloriesConsumed Int?
+  caloriesBurned   Int?
+  workoutsCompleted Int @default(0)
+  waterIntakeMl Int @default(0)
+  steps      Int?
+  note       String?
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+// ---------------------- Subscription ----------------------
+
+model Subscription {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  plan              SubscriptionPlan  @default(FREE)
+  status            SubscriptionStatus @default(NONE)
+  stripeCustomerId  String?
+  stripeSubscriptionId String?
+  currentPeriodEnd  DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+// ---------------------- AI Chat ----------------------
+
+model Conversation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  title     String   @default("New conversation")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  messages Message[]
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id            String      @id @default(cuid())
+  conversationId String
+  conversation  Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  role    MessageRole
+  content String   @db.Text
+  tokens  Int?
+  createdAt DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+// ---------------------- Notifications & Achievements ----------------------
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  type      NotificationType @default(GENERAL)
+  title     String
+  body      String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+model Achievement {
+  id          String  @id @default(cuid())
+  slug        String  @unique
+  name        String
+  description String
+  icon        String  @default("award")
+  threshold   Int     @default(1)
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  earnedAt      DateTime @default(now())
+
+  @@unique([userId, achievementId])
+}
