@@ -1,5 +1,18 @@
 # 🏋️ FitLife AI — Your Personal AI Fitness Coach
 
+<p align="center">
+  <a href="https://portfolio-fitlife-ai.vercel.app"><strong>🔗 Live Demo → portfolio-fitlife-ai.vercel.app</strong></a>
+</p>
+
+<p align="center">
+  <img alt="Next.js" src="https://img.shields.io/badge/Next.js-15-black?logo=next.js" />
+  <img alt="React" src="https://img.shields.io/badge/React-19-149eca?logo=react" />
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript" />
+  <img alt="Prisma" src="https://img.shields.io/badge/Prisma-5-2d3748?logo=prisma" />
+  <img alt="Tailwind" src="https://img.shields.io/badge/Tailwind-3-38bdf8?logo=tailwindcss" />
+  <img alt="Deployed on Vercel" src="https://img.shields.io/badge/Deploy-Vercel-black?logo=vercel" />
+</p>
+
 FitLife AI is a production-ready, AI-powered fitness & nutrition platform built
 with **Next.js 15**, **React 19**, **TypeScript**, **Tailwind CSS**, **Shadcn UI**,
 **Prisma + PostgreSQL**, and **NextAuth**. It generates personalized workout
@@ -28,6 +41,21 @@ abstraction (OpenAI / Anthropic / offline mock).
 | **Pricing / Membership** | Free / Pro / Elite tiers with feature comparison. |
 | **Admin** | Users, subscriptions, analytics & plan management (role-gated). |
 | **AI engines** | Workout generator, diet generator, chatbot, goal recommender, calorie engine, progress analysis. |
+
+---
+
+## 📸 Screenshots
+
+> Screens from the live app at **[portfolio-fitlife-ai.vercel.app](https://portfolio-fitlife-ai.vercel.app)**.
+> Add captured images to `public/screenshots/` and reference them here.
+
+| Landing | Dashboard |
+|---------|-----------|
+| ![Landing page](public/screenshots/landing.png) | ![Dashboard](public/screenshots/dashboard.png) |
+
+| AI Coach | Workout Planner |
+|----------|-----------------|
+| ![AI Coach](public/screenshots/coach.png) | ![Workout planner](public/screenshots/workouts.png) |
 
 ---
 
@@ -178,6 +206,26 @@ See `prisma/schema.prisma` for enums and relationships.
 
 ## 🚢 Deploying to Vercel
 
+**🔗 Deployment URL:** https://portfolio-fitlife-ai.vercel.app
+
+> This demo is deployed in **DB-less demo mode** (`AI_PROVIDER=mock`, placeholder
+> `DATABASE_URL`). The marketing site, pricing, tools and auth pages render fully;
+> account-backed features (login persistence, saved plans, chat history) activate
+> once you point `DATABASE_URL` at a real PostgreSQL instance (Neon / Supabase /
+> Vercel Postgres) and run `prisma migrate deploy`.
+
+**Environment variables used in this deployment:**
+
+| Variable | Value (production) |
+|----------|--------------------|
+| `DATABASE_URL` | placeholder Postgres URL (swap for a real one to enable DB features) |
+| `NEXTAUTH_SECRET` | 32-byte random secret |
+| `AI_PROVIDER` | `mock` |
+| `OPENAI_MODEL` | `gpt-4o-mini` |
+| `NEXT_PUBLIC_APP_NAME` | `FitLife AI` |
+
+### Reproduce the deploy
+
 1. Push this repo to GitHub.
 2. In Vercel, **New Project** → import the repo.
 3. Set the framework preset to **Next.js** (auto-detected).
@@ -213,7 +261,7 @@ See `prisma/schema.prisma` for enums and relationships.
 
 ---
 
-## 📈 Roadmap / Extensible Points
+## 📈 Future Improvements
 
 - Stripe billing (`STRIPE_SECRET_KEY`) — wire `Membership` tier changes to
   `Subscription`.
